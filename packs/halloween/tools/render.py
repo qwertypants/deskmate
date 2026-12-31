@@ -143,7 +143,7 @@ def write_gallery():
     for index, (slug, (title, desc)) in enumerate(NAMES.items(), 1):
         title = escape(title)
         style = STYLES.get(slug, '32 × 8')
-        cards.append(f'''<article class="card" id="{slug}"><div class="card-top"><span class="number">{index:02}</span><span class="tag">5 SEC / {style}</span></div><div class="display"><img src="previews/{slug}.gif" data-gif="previews/{slug}.gif" data-poster="previews/{slug}.png" alt="{title} pixel animation" width="512" height="128"></div><div class="copy"><h2>{title}</h2><p>{escape(desc)}</p><div class="actions"><button type="button" class="toggle" aria-label="Pause {title}">Pause</button><button type="button" class="replay" aria-label="Replay {title}">Replay ↻</button><a href="{slug}.be" download>Get script ↓</a></div></div></article>''')
+        cards.append(f'''<article class="card" id="{slug}"><div class="card-top"><span class="number">{index:02}</span><span class="tag">5 SEC / {style}</span></div><div class="display"><img src="previews/{slug}.gif" data-gif="previews/{slug}.gif" data-poster="previews/{slug}.png" alt="{title} pixel animation" width="32" height="8"></div><div class="copy"><h2>{title}</h2><p>{escape(desc)}</p><div class="actions"><button type="button" class="toggle" aria-label="Pause {title}">Pause</button><button type="button" class="replay" aria-label="Replay {title}">Replay ↻</button><a href="{slug}.be" download>Get script ↓</a></div></div></article>''')
     template = (ROOT / 'tools' / 'gallery.html').read_text()
     page = template.replace('{{cards}}', '\n'.join(cards)).replace('{{count}}', str(len(NAMES))).replace('{{version}}', VERSION)
     (ROOT / 'index.html').write_text(page)
@@ -163,41 +163,57 @@ def build(berry):
         short = frames_for(berry, source, 1000)
         assert len(frames) == 200 and len(short) == 200
         assert all(len(f) == 256 and all(isinstance(c, int) and 0 <= c <= 0xFFFFFF for c in f) for f in frames)
-        assert len({tuple(f) for f in frames}) >= 15, f'{slug}: insufficient motion'
+        distinct_frames = len({tuple(f) for f in frames})
+        # The window silhouette has ten poses, including the empty window.
+        minimum_frames = 10 if slug == 'cat-at-the-window' else 15
+        assert distinct_frames >= minimum_frames, f'{slug}: insufficient motion'
         assert max(sum(c != 0 for c in f) for f in frames) > 5
-        images = [image_for(f) for f in frames]
+        images = [image_for(f, scale=1) for f in frames[::2]]
+        if slug == 'black-cat-crosses':
+            # Preserve the published GIF's palette mapping for the cat's shadow.
+            for img in images:
+                img.putdata([(7, 9, 29) if color == (16, 14, 24) else color
+                             for color in img.getdata()])
         # GIF time uses centiseconds: sample 20fps for an exact 5000ms cycle.
+        # A shared exact palette keeps cropped GIF frames on the same color indices.
         palette = Image.new('P', (1, 1))
-        palette.putpalette([0,0,0, 255,136,24, 168,85,247, 148,224,68, 221,248,245,
-                            7,9,29, 111,120,168, 16,14,40, 240,75,95, 49,32,95,
-                            142,43,131, 255,138,92, 255,216,90, 37,37,37,
-                            48,48,48, 119,119,119, 184,184,184, 255,255,255] + [0]*699)
-        gif_frames = [img.quantize(palette=palette, dither=Image.Dither.NONE) for img in images[::2]]
+        colors = sorted({color for img in images for color in img.getdata()})
+        assert len(colors) <= 256, (slug, 'too many GIF colors')
+        palette_bytes = bytes(channel for color in colors for channel in color)
+        palette.putpalette(palette_bytes)
+        gif_frames = [img.quantize(palette=palette, dither=Image.Dither.NONE) for img in images]
         gif_frames[0].save(previews / f'{slug}.gif', save_all=True, append_images=gif_frames[1:],
-                           duration=50, loop=0, optimize=False, disposal=1, background=0)
+                           duration=50, loop=0, palette=palette_bytes, optimize=False, disposal=1, background=0)
         poster_index = max(range(len(frames)), key=lambda i: sum(c != 0 for c in frames[i]))
         image_for(frames[poster_index]).save(previews / f'{slug}.png')
         pen.text((32,index*160+8), title.replace("’", "'"), fill='#DDF8F5')
         contact.paste(image_for(frames[poster_index]), (32,index*160+28))
         with Image.open(previews / f'{slug}.gif') as gif:
+            assert gif.size == (32, 8) and gif.info['loop'] == 0, slug
             total = 0
             for i in range(gif.n_frames):
                 gif.seek(i)
                 duration = gif.info['duration']
+                assert duration > 0 and duration % 50 == 0, (slug, duration)
                 decoded = gif.convert('RGB').tobytes()
                 for tick in range(total, total + duration, 50):
-                    assert decoded == images[tick // 25].tobytes(), (slug, 'GIF pixel mismatch', tick)
+                    assert decoded == images[tick // 50].tobytes(), (slug, 'GIF pixel mismatch', tick)
                 total += duration
             assert total == 5000, (slug, total)
         summary.append({'id':slug,'name':title,'description':desc,'durationMs':5000,'style':STYLES.get(slug, 'PIXEL CARTOON'),
-                        'sourceBytes':len(source.encode()), 'distinctFrames':len({tuple(f) for f in frames})})
+                        'sourceBytes':len(source.encode()), 'distinctFrames':distinct_frames})
         print(f'{slug}: compiled, lifecycle/config checks passed; 200 frames rendered, GIF pixel parity and 5000ms passed')
     contact.save(previews / 'contact-sheet.png')
     (ROOT / 'manifest.json').write_text(json.dumps({'version':VERSION,'display':'32x8','animations':summary}, indent=2)+'\n')
+    files = ['LICENSE', 'README.md', 'index.html', 'manifest.json',
+             'tools/gallery.html', 'tools/render.py', 'tools/requirements.txt',
+             'previews/contact-sheet.png']
+    for slug in NAMES:
+        files.extend([f'{slug}.be', f'previews/{slug}.gif', f'previews/{slug}.png'])
     with zipfile.ZipFile(ROOT / 'halloween-spooky-pack.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(ROOT.rglob('*')):
-            if path.is_file() and path.suffix not in ('.zip', '.pyc') and '__pycache__' not in path.parts:
-                archive.write(path, 'halloween-spooky-pack/' + str(path.relative_to(ROOT)))
+        for name in sorted(files):
+            archive.writestr(zipfile.ZipInfo(f'halloween-spooky-pack/{name}'),
+                             (ROOT / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
 
 if __name__ == '__main__':
