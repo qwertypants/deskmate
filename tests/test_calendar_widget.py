@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import calendar_widget
+from google_calendar import fetch_events
 
 NOW = datetime(2026, 10, 4, 16, tzinfo=timezone.utc)
 APP = {"name": "google_calendar", "origin": "pushed", "present": True,
@@ -122,6 +123,22 @@ class CommandTests(unittest.TestCase):
                     calendar_widget.run()
                 self.factory.assert_not_called()
                 boundary.side_effect = None
+
+    def test_dropped_second_page_leaves_display_and_takeover_state_alone(self):
+        self.fetch.side_effect = fetch_events
+        execute = self.service.return_value.events.return_value.list.return_value.execute
+        execute.side_effect = [{"items": [ONGOING], "nextPageToken": "second"},
+                               ConnectionResetError("page dropped")]
+        state_path = self.root / "meeting-state.json"
+        original_state = '{"active": true, "order": ["codex"]}'
+        state_path.write_text(original_state)
+        os.environ["MEETING_STATE_PATH"] = str(state_path)
+        with self.assertRaisesRegex(ValueError, "network request failed"):
+            calendar_widget.run()
+        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(state_path.read_text(), original_state)
+        self.factory.assert_not_called()
+        self.service.return_value.close.assert_called_once()
 
     def test_refuses_a_present_non_pushed_name_for_both_push_and_removal(self):
         for events in ([EVENT], []):
