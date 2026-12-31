@@ -274,8 +274,10 @@ def build(berry):
             gif_duration = gif_duration_ms(slug)
             gif_frames = [image_for(frame, scale=1).quantize(palette=palette, dither=Image.Dither.NONE)
                           for frame in frames[::2]]
+            # Reuse the global palette instead of writing a color table per frame.
             gif_frames[0].save(previews / f'{slug}.gif', save_all=True, append_images=gif_frames[1:],
-                               duration=gif_duration, loop=0, optimize=False, disposal=1, background=0)
+                               duration=gif_duration, loop=0, optimize=False, disposal=1, background=0,
+                               palette=bytes(palette.getpalette()))
             poster_index = max(range(len(frames)), key=lambda i: sum(frames[i]))
             image_for(frames[poster_index]).save(previews / f'{slug}.png')
             pen.text((32,index*160+8), title.replace("’", "'"), fill='#DDF8F5')
