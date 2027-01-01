@@ -1,0 +1,141 @@
+{
+  "version": "1.1.0",
+  "display": "32x8",
+  "animations": [
+    {
+      "id": "bat-outta-here",
+      "name": "Bat Outta Here",
+      "description": "A late little bat races to catch the swarm.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 2329,
+      "distinctFrames": 91
+    },
+    {
+      "id": "boo-cruise",
+      "name": "Boo Cruise",
+      "description": "A curious ghost takes the scenic route.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 2024,
+      "distinctFrames": 53
+    },
+    {
+      "id": "pumpkin-chomp",
+      "name": "Pumpkin Chomp",
+      "description": "A toothy pumpkin bites off more than it can chew.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 2423,
+      "distinctFrames": 30
+    },
+    {
+      "id": "slime-time",
+      "name": "Slime Time",
+      "description": "Drip, bubble, flood, and disappear.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 1876,
+      "distinctFrames": 71
+    },
+    {
+      "id": "web-pull",
+      "name": "Web Pull",
+      "description": "Two tiny spiders put on a bouncy curtain call.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 1753,
+      "distinctFrames": 40
+    },
+    {
+      "id": "whos-there",
+      "name": "Who\u2019s There?",
+      "description": "A pair of eyes discovers it has company.",
+      "durationMs": 5000,
+      "style": "PIXEL CARTOON",
+      "sourceBytes": 2067,
+      "distinctFrames": 18
+    },
+    {
+      "id": "witching-hour",
+      "name": "Witching Hour",
+      "description": "A storybook witch swoops past the moon on a star-dusted broom.",
+      "durationMs": 5000,
+      "style": "STORYBOOK",
+      "sourceBytes": 2030,
+      "distinctFrames": 85
+    },
+    {
+      "id": "bone-boogie",
+      "name": "Bone Boogie",
+      "description": "A rubber-hose skeleton kicks, shimmies, and takes a bow.",
+      "durationMs": 5000,
+      "style": "RUBBER HOSE",
+      "sourceBytes": 2202,
+      "distinctFrames": 48
+    },
+    {
+      "id": "knock-knock",
+      "name": "Knock Knock",
+      "description": "A cinematic haunted door creaks open to a surprise visitor.",
+      "durationMs": 5000,
+      "style": "CINEMATIC",
+      "sourceBytes": 2230,
+      "distinctFrames": 45
+    },
+    {
+      "id": "hex-spin",
+      "name": "Hex Spin",
+      "description": "Geometric spell rings spiral into a tiny magical singularity.",
+      "durationMs": 5000,
+      "style": "GEOMETRIC",
+      "sourceBytes": 1771,
+      "distinctFrames": 191
+    },
+    {
+      "id": "crawl-call",
+      "name": "Crawl Call",
+      "description": "A stop-motion hand tiptoes across the screen and gives a wave.",
+      "durationMs": 5000,
+      "style": "STOP MOTION",
+      "sourceBytes": 2219,
+      "distinctFrames": 57
+    },
+    {
+      "id": "vampire-awakens",
+      "name": "Vampire Awakens",
+      "description": "A cloaked vampire wakes beneath a blood moon as bats take flight.",
+      "durationMs": 5000,
+      "style": "ELEGANT GOTHIC",
+      "sourceBytes": 2585,
+      "distinctFrames": 96
+    },
+    {
+      "id": "black-cat-crosses",
+      "name": "Black Cat Crosses",
+      "description": "A sleek black cat slips through the moonlight and disappears.",
+      "durationMs": 5000,
+      "style": "SILHOUETTE",
+      "sourceBytes": 2202,
+      "distinctFrames": 39
+    },
+    {
+      "id": "cat-at-the-window",
+      "name": "Cat at the Window",
+      "description": "A curious cat rises from the darkness, looks around, and sinks away.",
+      "durationMs": 5000,
+      "style": "SILHOUETTE",
+      "sourceBytes": 2054,
+      "distinctFrames": 10
+    },
+    {
+      "id": "skulls-in-space",
+      "name": "Skulls in Space",
+      "description": "Emoji-like skulls drift through empty space at different depths.",
+      "durationMs": 5000,
+      "style": "DEPTH STUDY",
+      "sourceBytes": 3272,
+      "distinctFrames": 118
+    }
+  ]
+}
