@@ -194,6 +194,7 @@ class FrameValidationTests(unittest.TestCase):
                              "previews/contact-sheet.png"):
                     self.assertIn("color-current-transition-pack/" + name, names)
             with Image.open(root / "previews/great-wave.gif") as gif:
+                self.assertEqual(gif.size, (32, 8))
                 durations = []
                 decoded_ticks = []
                 for frame_index in range(gif.n_frames):
@@ -210,7 +211,7 @@ class FrameValidationTests(unittest.TestCase):
                 palette = palette_source.quantize(colors=256, method=Image.Quantize.MEDIANCUT,
                                                   dither=Image.Dither.NONE)
                 expected_ticks = [image.quantize(palette=palette, dither=Image.Dither.NONE).convert("RGB").tobytes()
-                                  for image in [render.image_for(frame) for frame in frames][::2]]
+                                  for image in [render.image_for(frame, scale=1) for frame in frames[::2]]]
                 self.assertEqual(decoded_ticks, expected_ticks)
                 self.assertLess(gif.n_frames, render.GIF_FRAME_COUNT)
                 self.assertEqual(sum(durations), DEFAULT_DURATIONS["great-wave"])
