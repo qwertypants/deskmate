@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 from google.auth.exceptions import RefreshError
@@ -262,13 +263,14 @@ class FetchTests(unittest.TestCase):
         # Exercise discovery, URL encoding, authorization and JSON decoding;
         # replace only the external HTTP transport.
         http = Mock()
+        projected = {key: value for key, value in event().items() if key != "id"}
         http.request.side_effect = [
-            (Response({"status": "200"}), json.dumps({"items": [event()], "nextPageToken": "two"}).encode()),
-            (Response({"status": "200"}), json.dumps({"items": []}).encode())]
+            (Response({"status": "200"}), b'{"kind":"calendar#events","nextPageToken":"two"}'),
+            (Response({"status": "200"}), json.dumps({"items": [projected]}).encode())]
         with patch("google_calendar.Http", return_value=http):
             service = google_calendar.calendar_service(credentials())
             try:
-                self.assertEqual(fetch_events(service, NOW), [event()])
+                self.assertEqual(fetch_events(service, NOW), [projected])
             finally:
                 service.close()
         first, second = http.request.call_args_list
@@ -277,6 +279,14 @@ class FetchTests(unittest.TestCase):
         self.assertIn("orderBy=startTime", first.args[0])
         self.assertEqual(first.kwargs["headers"]["authorization"], "Bearer private-access-token")
         self.assertIn("pageToken=two", second.args[0])
+        first_query = parse_qs(urlsplit(first.args[0]).query)
+        second_query = parse_qs(urlsplit(second.args[0]).query)
+        self.assertEqual(second_query.pop("pageToken"), ["two"])
+        self.assertEqual(first_query, second_query)
+        self.assertEqual(first_query["maxResults"], ["2500"])
+        self.assertEqual(first_query["fields"], [
+            "kind,nextPageToken,items(status,summary,start(date,dateTime),"
+            "end(dateTime),attendees(self,responseStatus))"])
 
     def test_recurring_instances_and_pagination(self):
         service = Mock()
@@ -286,11 +296,12 @@ class FetchTests(unittest.TestCase):
         result = fetch_events(service, NOW)
         self.assertEqual(result, [event(), recurring])
         calls = service.events.return_value.list.call_args_list
-        self.assertEqual(calls[0].kwargs, {
+        self.assertEqual({key: value for key, value in calls[0].kwargs.items()
+                          if key != "fields"}, {
             "calendarId": "primary", "timeMin": NOW.isoformat(),
             "timeMax": (NOW + timedelta(hours=24)).isoformat(),
             "singleEvents": True, "orderBy": "startTime", "showDeleted": False,
-            "maxResults": 250})
+            "maxResults": 2500})
         self.assertEqual(calls[1].kwargs["pageToken"], "second")
 
     def test_failed_second_page_does_not_return_partial_result_or_log_secrets(self):
@@ -301,6 +312,26 @@ class FetchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTP 403") as caught:
             fetch_events(service, NOW)
         self.assertNotIn("secret title", str(caught.exception))
+
+    def test_projection_preserves_agenda_selection(self):
+        ongoing = event(start=NOW - timedelta(minutes=30), summary="  Active\n meeting ")
+        upcoming = event(summary=None, attendees=[{"responseStatus": "declined"}])
+        declined = event(attendees=[{"self": True, "responseStatus": "declined"}])
+        all_day = {"start": {"date": "2026-10-04"}}
+        projected = [
+            {key: value for key, value in item.items() if key != "id"}
+            for item in (upcoming, all_day, declined, {"status": "cancelled"}, ongoing)
+        ]
+        full = [{**item, "id": str(index), "description": "Extra detail"}
+                for index, item in enumerate(projected)]
+        full[0]["attendees"] = [{"email": "guest@example.com", "responseStatus": "declined"}]
+        full[1]["end"] = {"date": "2026-10-05"}
+        full[-1]["start"] = {**ongoing["start"], "timeZone": "UTC"}
+        service = Mock()
+        service.events.return_value.list.return_value.execute.return_value = {"items": projected}
+        selected = select_events(fetch_events(service, NOW), NOW)
+        self.assertEqual(selected, select_events(full, NOW))
+        self.assertEqual([value.title for value in selected], ["Active meeting", "Untitled event"])
 
     def test_network_failure_is_actionable(self):
         service = Mock()

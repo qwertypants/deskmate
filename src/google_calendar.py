@@ -97,12 +97,16 @@ def calendar_service(credentials):
 
 
 def fetch_events(service, now):
-    """Fetch the complete window; errors never yield an empty or partial list."""
+    """Fetch the complete window of agenda fields; errors never yield partial results."""
     now = now.astimezone(timezone.utc)
+    # Keep kind for empty pages and nextPageToken even when items is omitted.
+    # Google caps Events.list pages at 2500 and may return fewer.
     query = {"calendarId": "primary", "timeMin": now.isoformat(),
              "timeMax": (now + timedelta(hours=24)).isoformat(),
              "singleEvents": True, "orderBy": "startTime", "showDeleted": False,
-             "maxResults": 250}
+             "maxResults": 2500,
+             "fields": "kind,nextPageToken,items(status,summary,start(date,dateTime),"
+                       "end(dateTime),attendees(self,responseStatus))"}
     result = []
     seen_tokens = set()
     deadline = time.monotonic() + 45
